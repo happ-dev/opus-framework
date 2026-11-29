@@ -211,7 +211,8 @@ Object where each key is a table event name.
 | Field | Type | Required | Validation | Description |
 |-------|------|----------|------------|-------------|
 | `primaryKey` | string | ✅ | Pattern: `id__[prefix][suffix]` (e.g. `id__hello`) | Primary key column name |
-| `table` | string | ✅ | Pattern: `schema.table_name` (e.g. `public.hello`) | Database table (schema-qualified) |
+| `table` | string | ✅ | Pattern: `schema.table_name` (e.g. `public.hello`) | Database table for TableEditor (schema-qualified) |
+| `view` | string | ❌ | Pattern: `schema.view_name` (e.g. `public.vhello`) | Database view for ServerSide data source. When set, ServerSide reads from this view instead of `table`. TableEditor always uses `table` for CRUD operations |
 | `columns` | array or bool | ✅ | Non-empty array or boolean | Column definitions (`true` = all columns) |
 | `access` | object | ✅ | See access table below | Access levels for CRUD operations |
 | `join` | string or false | ❌ | — | SQL JOIN clause or `false` |
@@ -264,6 +265,24 @@ Object where each key is a table event name.
 			"add": 3,
 			"edit": 6,
 			"delete": 9
+		}
+	}
+}
+```
+
+With `view` — ServerSide reads from view, TableEditor writes to table:
+```json
+"tableEvent": {
+	"owners": {
+		"primaryKey": "id__owners",
+		"table": "homefinances.owners",
+		"view": "homefinances.vowners",
+		"columns": false,
+		"access": {
+			"show": 3,
+			"add": 1,
+			"edit": 1,
+			"delete": 1
 		}
 	}
 }

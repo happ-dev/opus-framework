@@ -6,7 +6,7 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-04-01 17:14:44
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-11 12:37:46
+ * @Last Modified time: 2026-10-30 18:46:26
  **/
 
 namespace Opus\html\buttons;
@@ -253,6 +253,41 @@ class Buttons
 				'class' => 'btn btn-success btn-sm bs-opus-black-3d'
 			]
 		];
+	}
+
+	/**
+	 * Creates a confirm toggle button (checkbox + label) HTML string
+	 *
+	 * Generates Bootstrap btn-check toggle with icon.
+	 * Unchecked: specified icon, checked state styled via btn-outline variant.
+	 * The text is resolved via Lang class.
+	 *
+	 * @param string $name Base name for the button (used in ID and name attributes)
+	 * @param object|null $options Configuration object with optional properties:
+	 *   - text       (string) Lang key for button label, default 'html.buttons.confirm'
+	 *   - icon       (string) Bootstrap icon class, default 'bi-check2-circle'
+	 *   - variant    (string) Bootstrap button outline variant, default 'success'
+	 *   - style      (string|false) Inline CSS style on label, default false
+	 *   - disabled   (bool) Whether button is disabled, default false
+	 * @return string HTML string with input[checkbox] + label
+	 */
+	public static function confirmButton(string $name, ?object $options = new stdClass()): string
+	{
+		$options->text ??= 'html.buttons.confirm';
+		$options->icon ??= 'bi-square';
+		$options->variant ??= 'success';
+		$options->style ??= false;
+		$options->disabled ??= false;
+
+		$id = 'id_confirm-btn-' . $name;
+		$disabled = $options->disabled ? ' disabled' : '';
+		$style = $options->style !== false ? ' style="' . $options->style . '"' : '';
+
+		return '<input type="checkbox" class="btn-check" name="confirm-btn-' . $name
+			. '" id="' . $id . '" autocomplete="off"' . $disabled . '>'
+			. '<label class="btn btn-sm btn-outline-' . $options->variant . ' bs-opus-black-3d"'
+			. $style . ' for="' . $id . '">'
+			. '<i class="me-1 bi ' . $options->icon . '"></i><em>' . Lang::getInstance()->get($options->text) . '</em></label>';
 	}
 
 	/**

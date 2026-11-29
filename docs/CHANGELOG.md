@@ -7,6 +7,7 @@
 - [x] `Postgre::dbConnect()` / `AbstractDb::dbTransactions()` / `AbstractDb::dbCursor()` — `is_object($this->handle)` crashes on uninitialized typed property when PDO connection fails — changed to `isset($this->handle)`
 - [x] `CliTable::writeTableHorizontal()` — missing 1-char left padding in cells — added space prefix in `printf` format string
 - [x] `StorageException` / `ControllerException` — when `'details' => null`, displays literal `$value$` instead of nothing
+- [x] `AbstractDb::validateTransactionParams()` — `params` was required in validation rules for `prepare` scenario, making auto-extract from SQL unreachable. Removed `params` from required keys; now auto-extracted via `preg_match_all('/(:\w+)/')` when not provided, consistent with `validateExecuteParams()` behavior.
 
 ### Plans
 - [x] Setup CLI — `php index.php setup` ([docs/PLAN_SetupCli.md](PLAN_SetupCli.md))
@@ -27,8 +28,21 @@
 - [x] `dashboard-opus` — new CSS class for fixed-width dashboard panel (`flex: 0 0 20%`)
 - [x] `dashboard-opus-hidden` — responsive hide: dashboard hidden on small screens (`< 1400px`) only when async page is active
 - [x] `OpusAsyncPage` — toggle `dashboard-opus-hidden` class on `load()` / `close()`
+- [x] `OpusAsyncPage.alert()` — static method for dismissible Bootstrap alerts inside async pages. Accepts plain string or `ControllerException` response object `{message, details}`. Auto-selects icon and shadow by type (`success`/`danger`/`warning`). Auto-dismiss with fade. Requires `.async-page-alerts` container in async page body.
+- [x] `OpusAsyncPage.submitStart()` / `submitEnd()` — static methods for spinner animation on submit/save buttons inside async pages. `submitStart(btn)` disables button and adds `spinner-border` classes to `<span>`. `submitEnd(btn)` removes spinner and re-enables button.
+- [x] `carousel-control-prev-icon` / `carousel-control-next-icon` — custom icon colors (success) for light and dark theme, `filter: none` override for dark mode
+- [x] `btn-check` toggle icon swap — `.btn-check:checked + .btn > .bi-square::before` overrides glyph to `bi-check-square` (`\f27a`) via CSS only, no JS needed
 - [ ] Chart library (chart.js + optional API for data fetching)
 - [ ] Copy to clipboard — click icon to copy text (e.g. table cell, code block)
+
+### Buttons
+- [x] `Buttons::confirmButton()` — new Bootstrap `btn-check` toggle button (checkbox + label). Returns raw HTML string (not array) because `Form::addElement()` cannot render `<input>` + `<label>` pair. Options: `text` (lang key), `icon` (bi class), `variant` (outline color), `style` (inline CSS), `disabled`
+
+### StandardForm
+- [x] `dataSourceArray()` — `attribute => 'select'` now merges `$data[]['template']` (base) with `$this->template` (override), preserving `text`/`value` from data unless explicitly overridden. Other attributes (`default`, `select-opus`, `readonly`) fully replace `$data[]['template']` as before.
+
+### StandardFormElements
+- [x] `glow` option — new `$options->glow` (bool, default `false`). Adds `placeholder-glow` class to `input-group` wrapper in `createElement()` (floating mode only). JS can then toggle `placeholder` class on children for skeleton loading effect.
 
 ### Docs
 - [x] `CONFIGURATION_LDAP.md` — translated from Polish to English (all other CONFIGURATION docs were already in English)

@@ -4,7 +4,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-07-13 21:33:02
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-15 10:44:45
+ * @Last Modified time: 2026-11-29 12:22:14
  **/
 
 /**
@@ -108,8 +108,8 @@ class OpusDataTable {
 		const tfoot = options.table?.tfoot || "table-opus-green";
 		const lang = options.lang || window.APP_LANGUAGE;
 		const lengthMenu = options.lengthMenu || [
-			[25, 50, 75, 100],
-			[25, 50, 75, 100],
+			[20, 50, 75, 100],
+			[20, 50, 75, 100],
 		];
 		const order = options.order || [1, "desc"];
 		const stateSave = options.stateSave ?? false;
@@ -249,7 +249,19 @@ class OpusDataTable {
 	 * @param {Array<number>} columns - Column indexes containing <select> filters
 	 */
 	drawBySelectMenu(columns) {
-		this.dt.columns(columns).every(function () {
+		OpusDataTable.drawBySelectMenu(this.dt, columns);
+	}
+
+	/**
+	 * Binds <select> elements in thead to column search (standalone, no OpusDataTable instance needed).
+	 * Server-side: comma-separated values. Client-side: regex OR for multiple select.
+	 * @param {DataTable} dt - DataTables API instance
+	 * @param {Array<number>} columns - Column indexes containing <select> filters
+	 */
+	static drawBySelectMenu(dt, columns) {
+		const isServerSide = dt.settings()[0].oFeatures.bServerSide;
+
+		dt.columns(columns).every(function () {
 			const col = this;
 
 			$("select", col.header()).on("click", function (event) {
@@ -257,10 +269,18 @@ class OpusDataTable {
 			});
 
 			$("select", col.header()).on("change", function () {
-				const searchValue = $(this).prop("multiple") ? ($(this).val() || []).join(",") : this.value;
+				if (!$(this).prop("multiple")) {
+					if (col.search() !== this.value) col.search(this.value).draw();
+					return;
+				}
 
-				if (col.search() !== searchValue) {
-					col.search(searchValue).draw();
+				const values = $(this).val() || [];
+				if (isServerSide) {
+					const csv = values.join(",");
+					if (col.search() !== csv) col.search(csv).draw();
+				} else {
+					const regex = values.map(v => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+					if (col.search() !== regex) col.search(regex, true, false).draw();
 				}
 			});
 		});
@@ -271,7 +291,16 @@ class OpusDataTable {
 	 * @param {Array<number>} columns - Column indexes containing <input> filters
 	 */
 	drawByInputText(columns) {
-		this.dt.columns(columns).every(function () {
+		OpusDataTable.drawByInputText(this.dt, columns);
+	}
+
+	/**
+	 * Binds <input> elements in thead to column search on keyup/change (standalone).
+	 * @param {DataTable} dt - DataTables API instance
+	 * @param {Array<number>} columns - Column indexes containing <input> filters
+	 */
+	static drawByInputText(dt, columns) {
+		dt.columns(columns).every(function () {
 			const col = this;
 
 			$("input", col.header()).on("click", function (event) {

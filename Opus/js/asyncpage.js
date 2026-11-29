@@ -4,7 +4,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-06-28 00:13:57
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-07-03 16:29:53
+ * @Last Modified time: 2026-10-31 06:54:34
  **/
 
 /**
@@ -231,6 +231,51 @@ class OpusAsyncPage {
 	}
 
 	/**
+	 * Displays a dismissible Bootstrap alert inside the active async page.
+	 *
+	 * @description Inserts an alert into `.async-page-alerts` container.
+	 * Accepts a plain string or a ControllerException response object {message, details}.
+	 *
+	 * @param {string|Object} message - Alert text or {message, details} from ControllerException
+	 * @param {string} [type="danger"] - Bootstrap alert variant (success, danger, warning)
+	 * @param {number} [timeout=25000] - Auto-dismiss in ms (0 = persistent)
+	 * @returns {void}
+	 *
+	 * @example
+	 * // Plain message
+	 * OpusAsyncPage.alert("Data saved.", "success");
+	 *
+	 * // ControllerException response
+	 * OpusAsyncPage.alert(response, "danger");
+	 */
+	static alert(message, type = "danger", timeout = 25000) {
+		const container = document.querySelector(".async-page-opus .async-page-alerts");
+		if (!container) return;
+
+		const text =
+			typeof message === "object" ? [message?.message, message?.details].filter(Boolean).join("<br>") : message;
+
+		const icon = type === "success" ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill";
+		const shadow = type === "success" ? "bs-opus-green-3d" : "bs-opus-red-3d";
+
+		const alert = document.createElement("div");
+		alert.className = `alert alert-${type} alert-dismissible d-flex align-items-center ${shadow} mx-4`;
+		alert.setAttribute("role", "alert");
+		alert.innerHTML =
+			`<i class="me-2 bi ${icon}"></i><div>${text}</div>` +
+			`<div class="position-absolute btn-close-x">` +
+			`<button type="button" class="btn btn-dark btn-sm bs-opus-black" data-bs-dismiss="alert" aria-label="Close">` +
+			`<i class="bi bi-x-lg"></i></button></div>`;
+
+		container.append(alert);
+
+		if (timeout > 0) {
+			setTimeout(() => alert.classList.add("fade"), timeout);
+			setTimeout(() => alert.remove(), timeout + 150);
+		}
+	}
+
+	/**
 	 * Generates HTML template for error state display
 	 *
 	 * @description Builds a complete async page structure with red error header,
@@ -239,6 +284,32 @@ class OpusAsyncPage {
 	 * @param {string} message - HTML error message content to display
 	 * @returns {string} Complete HTML string for error async page
 	 */
+	/**
+	 * Adds spinner animation to submit/save button inside the active async page.
+	 * Disables the button to prevent multiple submissions.
+	 *
+	 * @param {HTMLButtonElement} btn - The submit/save button element
+	 */
+	static submitStart(btn) {
+		if (!btn) return;
+		btn.disabled = true;
+		const span = btn.querySelector(":scope > span");
+		if (span) span.className = "me-1 spinner-border spinner-border-sm";
+	}
+
+	/**
+	 * Removes spinner animation from submit/save button inside the active async page.
+	 * Re-enables the button.
+	 *
+	 * @param {HTMLButtonElement} btn - The submit/save button element
+	 */
+	static submitEnd(btn) {
+		if (!btn) return;
+		btn.disabled = false;
+		const span = btn.querySelector(":scope > span");
+		if (span) span.className = "";
+	}
+
 	errorHtmlTemplate(message) {
 		return `
 		<div class="async-page-opus bs-opus-red-3d" id="id__opus-async-page">

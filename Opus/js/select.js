@@ -5,7 +5,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-07-27 17:17:16
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-10-20 11:10:23
+ * @Last Modified time: 2026-11-15 20:36:42
  **/
 
 /**
@@ -17,6 +17,9 @@
 class OpusSelect {
 	/** @type {OpusSelect|null} */
 	static #instance = null;
+
+	/** @type {boolean} Validation loop prevention flag */
+	#isValidating = false;
 
 	/** @type {Map<HTMLSelectElement, SelectData>} */
 	#selects = new Map();
@@ -141,9 +144,16 @@ class OpusSelect {
 		const form = select.closest("form");
 		if (!form || !form.classList.contains("was-validated")) return;
 
-		const valid = select.checkValidity();
-		wrapper.classList.toggle("opus-select-wrapper--invalid", !valid);
-		wrapper.classList.toggle("opus-select-wrapper--valid", valid);
+		if (this.#isValidating) return;
+		this.#isValidating = true;
+
+		try {
+			const valid = select.checkValidity();
+			wrapper.classList.toggle("opus-select-wrapper--invalid", !valid);
+			wrapper.classList.toggle("opus-select-wrapper--valid", valid);
+		} finally {
+			this.#isValidating = false;
+		}
 	}
 
 	/**
@@ -840,6 +850,28 @@ class OpusSelect {
 			}
 
 			instance.#selects.set(select, { config, mode, source, wrapper, ajaxOffset: 0 });
+		});
+	}
+
+	/**
+	 * Binds a delegated change listener on the container for all OpusSelect elements.
+	 * Callback receives the native select and its current value (string for single, array for multi).
+	 *
+	 * @param {HTMLElement} container - Parent element to delegate from.
+	 * @param {(select: HTMLSelectElement, value: string|string[]) => void} callback - Handler called on each change.
+	 */
+	static bindEventSelect(container, callback) {
+		if (!container || typeof callback !== "function") return;
+		const instance = this.getInstance();
+		container.querySelectorAll("select.form-select-opus").forEach((select) => {
+			const data = instance.#selects.get(select);
+			if (!data || data.eventCallback) return;
+			const handler = () => {
+				const value = select.multiple ? Array.from(select.selectedOptions).map((o) => o.value) : select.value;
+				callback(select, value);
+			};
+			select.addEventListener("change", handler);
+			data.eventCallback = handler;
 		});
 	}
 

@@ -260,8 +260,7 @@ abstract class AbstractDb implements InterfaceDb
 				'query' => fn($val) => is_string($val) && !empty($val)
 			],
 			'prepare' => [
-				'prepare' => fn($val) => is_string($val) && !empty($val),
-				'params' => fn($val) => is_array($val) && !empty($val)
+				'prepare' => fn($val) => is_string($val) && !empty($val)
 			]
 		];
 
@@ -281,69 +280,70 @@ abstract class AbstractDb implements InterfaceDb
 						$this->storageException
 					);
 				}
+			}
 
-				// Additional validation for prepare scenario
-				if ($scenario === 'prepare') {
-					// Auto-extract params if not provided
-					if (!isset($params[$index]['params'])) {
-						preg_match_all('/(:\w+)/', $params[$index]['prepare'], $matches);
-						$params[$index]['params'] = array_unique($matches[1]);
-					}
-
-					// Set default pdoTypes if not provided
-					if (!isset($params[$index]['pdoTypes'])) {
-						$params[$index]['pdoTypes'] = array_fill(0, count($params[$index]['params']), PDO::PARAM_STR);
-					}
-
-					// Validate pdoTypes if present
-					match (true) {
-						!is_array($params[$index]['pdoTypes']) => throw new StorageException(
-							'storage\db\dbTransactions\validateTransactionParams',
-							[
-								'message' => [$index, 'pdoTypes', $scenario],
-								'details' => print_r($params, true),
-							],
-							$this->storageException
-						),
-						count($params[$index]['pdoTypes']) !== count($params[$index]['params']) => throw new StorageException(
-							'storage\db\dbTransactions\validateTransactionParams',
-							[
-								'message' => [$index, 'pdoTypes', $scenario],
-								'details' => print_r($params, true),
-							],
-							$this->storageException
-						),
-						default => null
-					};
-
-					// Validate PDO types
-					array_walk(
-						$params[$index]['pdoTypes'],
-						fn($type, $typeIndex) => is_int($type)
-							?: throw new StorageException(
-								'storage\db\dbTransactions\validateTransactionParams\pdoTypes',
-								[
-									'message' => [$index, $typeIndex],
-									'details' => print_r($params, true),
-								],
-								$this->storageException
-							)
-					);
-
-					// Validate parameter values exist
-					array_walk(
-						$params[$index]['params'],
-						fn($param) => array_key_exists($param, $params[$index])
-							?: throw new StorageException(
-								'storage\db\dbTransactions\validateTransactionParams',
-								[
-									'message' => [$index, $param, $scenario],
-									'details' => 'Missing parameter value'
-								],
-								$this->storageException
-							)
-					);
+			// Additional validation for prepare scenario
+			if ($scenario === 'prepare') {
+				// Auto-extract params from SQL if not provided
+				if (!isset($params[$index]['params'])) {
+					$params[$index]['params'] = preg_match_all('/(:\w+)/', $params[$index]['prepare'], $matches)
+						? array_unique($matches[1])
+						: [];
 				}
+
+				// Set default pdoTypes if not provided
+				if (!isset($params[$index]['pdoTypes'])) {
+					$params[$index]['pdoTypes'] = array_fill(0, count($params[$index]['params']), PDO::PARAM_STR);
+				}
+
+				// Validate pdoTypes if present
+				match (true) {
+					!is_array($params[$index]['pdoTypes']) => throw new StorageException(
+						'storage\db\dbTransactions\validateTransactionParams',
+						[
+							'message' => [$index, 'pdoTypes', $scenario],
+							'details' => print_r($params, true),
+						],
+						$this->storageException
+					),
+					count($params[$index]['pdoTypes']) !== count($params[$index]['params']) => throw new StorageException(
+						'storage\db\dbTransactions\validateTransactionParams',
+						[
+							'message' => [$index, 'pdoTypes', $scenario],
+							'details' => print_r($params, true),
+						],
+						$this->storageException
+					),
+					default => null
+				};
+
+				// Validate PDO types
+				array_walk(
+					$params[$index]['pdoTypes'],
+					fn($type, $typeIndex) => is_int($type)
+						?: throw new StorageException(
+							'storage\db\dbTransactions\validateTransactionParams\pdoTypes',
+							[
+								'message' => [$index, $typeIndex],
+								'details' => print_r($params, true),
+							],
+							$this->storageException
+						)
+				);
+
+				// Validate parameter values exist
+				array_walk(
+					$params[$index]['params'],
+					fn($param) => array_key_exists($param, $params[$index])
+						?: throw new StorageException(
+							'storage\db\dbTransactions\validateTransactionParams',
+							[
+								'message' => [$index, $param, $scenario],
+								'details' => 'Missing parameter value'
+							],
+							$this->storageException
+						)
+				);
 			}
 		}
 

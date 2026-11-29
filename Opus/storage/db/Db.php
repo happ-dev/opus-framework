@@ -6,7 +6,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-02-07 13:38:43
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-02-07 14:18:43
+ * @Last Modified time: 2026-10-31 07:25:14
  **/
 
 namespace Opus\storage\db;
@@ -169,7 +169,7 @@ class Db
 	 * 				[
 	 * 					'query' => 'sql query',									// all other parameters will be ignored
 	 * 					'prepare' => 'sql prepare query',
-	 * 					'params' => [':value_1', ':value_2', ':value_n'],
+	 * 					'params' => [':value_1', ':value_2', ':value_n'],		// parameter is not required, if not specified,
 	 * 					'pdoTypes' => [PDO::PARAM_STR, PDO::PARAM_STR, ...],	// parameter is not required by default
 	 * 					':value_1' => [],
 	 * 					':value_2' => [],

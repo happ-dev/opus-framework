@@ -6,7 +6,7 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-07-20 16:00:43
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-18 19:55:14
+ * @Last Modified time: 2026-10-28 17:59:45
  **/
 
 namespace Opus\html\form;
@@ -42,6 +42,7 @@ use Opus\libs\Common;
  *                               ['optgroups' => [['label' => '...', 'text' => [...], 'value' => [...]], ...]]
  *                           Common optional key: 'multiple' (bool) — adds HTML multiple attribute
  *                           Common optional key: 'visible' (bool) — adds data-visible="true" for always-open panel (multiple only, default false)
+ *                           Common optional key: 'size' (int) — sets HTML size attribute on <select> (visible panel row count, default 6)
  *                           Common optional key: 'required' (bool) — overrides options->required per element (not applied to readonly/serial)
  *                           For readonlyValue:
  *                             SQL mode:          ['value' => 'SELECT value, text FROM ...']
@@ -61,6 +62,7 @@ use Opus\libs\Common;
  *  - style        (string)  Inline style for wrapper, default 'border-radius: var(--bs-border-radius)'
  *  - icon         (string)  Bootstrap icon class, default 'bi-input-cursor-text'
  *  - class        (string)  Additional CSS classes appended to the input/select element, default ''
+ *  - glow         (bool)    Adds 'placeholder-glow' class to input-group wrapper (floating only), default false
  *  - rows         (string)  Textarea rows attribute, default '3' (textareaValue only)
  */
 class StandardFormElements
@@ -106,6 +108,7 @@ class StandardFormElements
 		$options->style ??= 'border-radius: var(--bs-border-radius)';
 		$options->icon ??= 'bi-input-cursor-text';
 		$options->class ??= '';
+		$options->glow ??= false;
 		if (isset($data['template']['required'])) $options->required = $data['template']['required'];
 	}
 
@@ -163,9 +166,11 @@ class StandardFormElements
 
 	private static function createElement(Form $form, array $element, object $options): string
 	{
+		$glow = $options->glow ? ' placeholder-glow' : '';
+
 		return match ($options->floating) {
 			true => <<<HTML
-			<div class="input-group {$options->margin} {$options->shadow}" style="{$options->style}">
+			<div class="input-group {$options->margin} {$options->shadow}{$glow}" style="{$options->style}">
 				<span class="input-group-text"><i class="is-opus-black bi {$options->icon}"></i></span>
 				<div class="form-floating">
 					{$form->getElement($element['name'])}
@@ -425,7 +430,7 @@ class StandardFormElements
 		self::validateData($data, ['attname', 'comment', 'template']);
 		$options = clone $options;
 		self::standardOptions($options, $data);
-		$options->icon = 'bi-menu-button';
+		$options->icon ??= 'bi-menu-button';
 		$options->value = $data['value'] ?? null;
 		$options->label = Lang::getInstance()->get($data['comment']);
 
@@ -487,13 +492,17 @@ class StandardFormElements
 			'option' => $elementOption
 		];
 
+		if (isset($data['template']['size'])) $element['attributes']['size'] = $data['template']['size'];
+
 		// Optgroups for static/SQL (not AJAX)
 		if ($hasOptgroups && !($isOpusSelect && $hasEvent)) {
 			$element['optgroups'] = self::resolveSelectOptgroups($data);
 		}
 
-		if ($options->floating !== true && isset($element['option'])) {
-			$element['option']['ftext'] = $options->label;
+		if (isset($element['option'])) {
+			$element['option']['ftext'] = isset($data['template']['ftext'])
+				? Lang::getInstance()->get($data['template']['ftext'])
+				: ($options->floating !== true ? $options->label : null);
 		}
 
 		$element['option']['selected'] = match (true) {

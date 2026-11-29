@@ -44,6 +44,9 @@ use Opus\controller\exception\ControllerException;
  *   For 'select':
  *     SQL mode:          ['attribute' => 'select', 'text' => 'SELECT value, text FROM table']
  *     Static mode:       ['attribute' => 'select', 'text' => [...], 'value' => [...]]
+ *     When DATA_SOURCE_ARRAY and attribute is 'select', $template is merged with
+ *     $data[]['template'] (data as base, $template overrides). This allows $data[]['template']
+ *     to provide default text/value arrays while $template can override them per column.
  *
  *   For 'select-opus':
  *     ['attribute' => 'select-opus', 'app' => 'appName', 'event' => 'eventName', 'limit' => 20]
@@ -235,14 +238,22 @@ class StandardForm
 	}
 
 	/**
-	 * Assigns template to each element in manually provided $this->data array
+	 * Assigns template to each element in manually provided $this->data array.
+	 *
+	 * For 'select' attribute: merges $data[]['template'] (base) with $this->template (override),
+	 * so text/value from data are preserved unless explicitly overridden in $this->template.
+	 * For all other attributes (default, select-opus, readonly): $this->template fully replaces
+	 * $data[]['template'], ignoring any keys defined in the data array.
 	 *
 	 * @return void
 	 */
 	private function dataSourceArray(): void
 	{
 		foreach ($this->data as $key => $value) {
-			$this->data[$key]['template'] = $this->getTemplate($value['attname']);
+			$tpl = $this->getTemplate($value['attname']);
+			$this->data[$key]['template'] = ($tpl['attribute'] ?? '') === 'select'
+				? array_merge($value['template'] ?? [], $tpl)
+				: $tpl;
 		}
 	}
 

@@ -6,13 +6,24 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-03-28 20:27:19
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-22 22:07:35
+ * @Last Modified time: 2026-11-21 15:19:27
  **/
 
 namespace Opus\html\form;
 
 use Opus\controller\exception\ControllerException;
+use Opus\controller\lang\Lang;
 
+/**
+ * Abstract base class for HTML form generation
+ *
+ * Provides core form element creation, validation, and HTML rendering.
+ * Supports standard inputs, selects with options/optgroups, and boolean
+ * attributes. Option values and texts are resolved through {@see Lang}
+ * for i18n support.
+ *
+ * @package Opus\html\form
+ */
 abstract class AbstractForm
 {
 	use TraitValidHtmlTags;
@@ -296,12 +307,13 @@ abstract class AbstractForm
 			$disabled = isset($option['disabled']) && in_array($key, $option['disabled']) ? ' disabled' : null;
 
 			// Get value (use text as fallback)
+			$renderLangText = is_null($text) ? null : Lang::getInstance()->get($text);
 			$value = $option['value'][$key] ?? $text;
 
 			// Generate option HTML with proper escaping
 			$html .= '<option value="' . htmlspecialchars($value, ENT_QUOTES) . '"'
 				. $selected . $disabled . '>'
-				. htmlspecialchars($text, ENT_QUOTES) . '</option>' . PHP_EOL;
+				. htmlspecialchars($renderLangText, ENT_QUOTES) . '</option>' . PHP_EOL;
 		}
 
 		return $html;
@@ -330,10 +342,11 @@ abstract class AbstractForm
 			$html = '';
 
 			foreach ($option['text'] as $key => $text) {
+				$renderLangText = is_null($text) ? null : Lang::getInstance()->get($text);
 				$value = $option['value'][$key] ?? $text;
 				$sel = in_array($value, $selectedValues, true) ? ' selected' : '';
 				$html .= '<option value="' . htmlspecialchars($value, ENT_QUOTES) . '"' . $sel . '>'
-					. htmlspecialchars($text, ENT_QUOTES) . '</option>' . PHP_EOL;
+					. htmlspecialchars($renderLangText, ENT_QUOTES) . '</option>' . PHP_EOL;
 			}
 
 			return $html;

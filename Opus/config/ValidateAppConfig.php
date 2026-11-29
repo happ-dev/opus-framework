@@ -536,6 +536,10 @@ class ValidateAppConfig
 			'access' => fn($v) => is_object($v) && $this->validateTableAccess($v)
 		];
 
+		$optional = [
+			'view' => fn($v) => filter_var($v, FILTER_VALIDATE_REGEXP, self::REGEX_TABLE_NAME)
+		];
+
 		foreach ($config->tableEvent as $key => $table) {
 
 			if (!is_object($table)) {
@@ -558,6 +562,12 @@ class ValidateAppConfig
 						'access' => "Invalid access configuration in tableEvent.{$key}, access level must be an integer between 0 and 9",
 						default => "Invalid value for tableEvent.{$key}.{$field}"
 					};
+				}
+			}
+
+			foreach ($optional as $field => $validator) {
+				if (property_exists($table, $field) && $validator($table->$field) === false) {
+					$this->errors[] = "Invalid view name format in tableEvent.{$key}: {$table->$field}";
 				}
 			}
 		}

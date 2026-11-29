@@ -38,6 +38,8 @@ use Opus\controller\exception\ControllerException;
  *       - `i.bi.{headerIcon}`                     - Header icon
  *       - `span.{headerText}`                     - Header text
  *   - `.async-page-body-opus`                     - Scrollable body (flex-grow: 1)
+ *     - `.async-page-alerts`                      - Alert container for OpusAsyncPage.alert()
+ *     - `.{bodyClass}`                            - Content wrapper (default: container-fluid)
  *
  * @template Configuration (app_name.config.json)
  * ```json
@@ -149,6 +151,7 @@ class AsyncPage
 		// Create async page body
 		$this->apages[$name]['body'] = <<<HTML
 		<div class="async-page-body-opus">
+			<div class="async-page-alerts"></div>
 			<div class="{$options->bodyClass}">
 				{$options->body}
 			</div>

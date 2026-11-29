@@ -6,7 +6,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-05-20 16:03:27
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-05-20 16:29:29
+ * @Last Modified time: 2026-11-21 15:19:43
  **/
 
 namespace Opus\controller\event\serverside;
@@ -14,6 +14,7 @@ namespace Opus\controller\event\serverside;
 use PDO;
 use Opus\storage\db\Db;
 use Opus\storage\exception\StorageException;
+use Opus\controller\lang\Lang;
 
 class PostgreServerSide extends AbstractServerSide
 {
@@ -47,6 +48,9 @@ class PostgreServerSide extends AbstractServerSide
 		$this->setColumnsName();
 		$request = $_GET;
 
+		// Use view as data source when available, fall back to table
+		$source = $this->config->view ?? $this->config->table;
+
 		// Build the SQL query components
 		$join = $this->setJoin();
 		$limit = $this->setLimit($request, $this->config->columns);
@@ -55,10 +59,10 @@ class PostgreServerSide extends AbstractServerSide
 
 		// Execute queries using match to handle the different query types
 		$results = match (true) {
-			true => (function () use ($join, $where, $order, $limit) {
+			true => (function () use ($source, $join, $where, $order, $limit) {
 				// Main query to get the data
 				$objPDOData = Db::dbQuery(
-					'SELECT ' . implode(', ', $this->pluck($this->config->columns, 'db')) . ' FROM ' . $this->config->table . $join . $where . $order . $limit,
+					'SELECT ' . implode(', ', $this->pluck($this->config->columns, 'db')) . ' FROM ' . $source . $join . $where . $order . $limit,
 					$this->config->db,
 					StorageException::TYPE_API_EXCEPTION
 				);
@@ -76,7 +80,7 @@ class PostgreServerSide extends AbstractServerSide
 
 				// Query for filtered record count
 				$objPDORecordsFiltered = Db::dbQuery(
-					'SELECT COUNT(\'' . $this->config->primaryKey . '\') FROM ' . $this->config->table . $join . $where,
+					'SELECT COUNT(\'' . $this->config->primaryKey . '\') FROM ' . $source . $join . $where,
 					$this->config->db,
 					StorageException::TYPE_API_EXCEPTION
 				);
@@ -94,7 +98,7 @@ class PostgreServerSide extends AbstractServerSide
 
 				// Query for total record count
 				$objPDORecordsTotal = Db::dbQuery(
-					'SELECT COUNT(\'' . $this->config->primaryKey . '\') FROM ' . $this->config->table . $join,
+					'SELECT COUNT(\'' . $this->config->primaryKey . '\') FROM ' . $source . $join,
 					$this->config->db,
 					StorageException::TYPE_API_EXCEPTION
 				);
@@ -117,6 +121,9 @@ class PostgreServerSide extends AbstractServerSide
 				];
 			})()
 		};
+
+		//
+		$this->langRender($results['data']);
 
 		// Format and output the JSON response
 		echo json_encode([
@@ -163,10 +170,13 @@ class PostgreServerSide extends AbstractServerSide
 		// Initialize columns array
 		$this->config->columns = [];
 
+		// Use view as source for column discovery when available
+		$source = $this->config->view ?? $this->config->table;
+
 		// Query PostgreSQL system catalogs for column information
 		$objPDO = Db::dbQuery(
 			'SELECT attrelid::regclass, attnum, attname FROM pg_attribute '
-				. 'WHERE attrelid = \'' . $this->config->table . '\'::regclass '
+				. 'WHERE attrelid = \'' . $source . '\'::regclass '
 				. 'AND attnum > 0 AND NOT attisdropped ORDER BY attnum',
 			$this->config->db,
 			StorageException::TYPE_API_EXCEPTION
@@ -455,5 +465,27 @@ class PostgreServerSide extends AbstractServerSide
 		}
 
 		return $where;
+	}
+
+	private function langRender(array &$data): void
+	{
+		if (!isset($this->config->lang) || $this->config->lang === false) {
+			return;
+		}
+
+		$indexed = array_keys(
+			array_intersect(
+				array_column($this->config->columns, 'db'),
+				$this->config->lang
+			)
+		);
+
+		foreach ($data as $index => $value) {
+			foreach ($indexed as $key) {
+				$data[$index][$key] = is_null($data[$index][$key])
+					? null
+					: Lang::getInstance()->get($data[$index][$key]);
+			}
+		}
 	}
 }
