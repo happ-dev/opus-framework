@@ -218,7 +218,8 @@ Object where each key is a table event name.
 | `join` | string or false | ❌ | — | SQL JOIN clause or `false` |
 | `select` | object | ❌ | — | Select/dropdown data sources |
 | `disabled` | object | ❌ | — | Fields to disable (key = field, value = "true") |
-| `buttons` | object | ❌ | — | Custom button definitions |
+| `lang` | array | ❌ | Array of column names | Columns whose DB values are Lang keys (resolved via `Lang::get()` before display in TableEditor). Use when the database stores a translation key (e.g. `"homefinances.db.owners.shared"`) instead of a literal value |
+| `buttons` | object | ❌ | — | Custom button definitions. The button column must also be listed in `disabled` to prevent editing the field directly |
 
 **`access` object:**
 
@@ -250,6 +251,7 @@ Object where each key is a table event name.
 		"disabled": {
 			"name": "true"
 		},
+		"lang": ["status"],
 		"buttons": {
 			"action": {
 				"text": "hello.action",

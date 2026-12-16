@@ -91,6 +91,9 @@ class ValidateSidebarItems
 			$item['icon'] = self::DEFAULT_ICON;
 		}
 
+		// Set default access level (0 = available to all)
+		$item['access'] = (int) ($item['access'] ?? 0);
+
 		// Validate dropdown
 		if (
 			$item['href'] === '#'

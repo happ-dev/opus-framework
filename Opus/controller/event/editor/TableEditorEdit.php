@@ -6,7 +6,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-05-20 21:29:30
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-07-16 19:30:06
+ * @Last Modified time: 2026-11-30 18:33:09
  **/
 
 namespace Opus\controller\event\editor;
@@ -66,8 +66,8 @@ class TableEditorEdit extends AbstractTableEditor
 		echo json_encode([
 			'success' => true,
 			'header' => $this->header(),
-			'body' => $this->body(),
-			'debug' => $this->tableDetails
+			'body' => $this->body()
+			//'debug' => $this->tableDetails
 		]);
 	}
 }

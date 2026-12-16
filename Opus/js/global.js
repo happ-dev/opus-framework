@@ -4,7 +4,7 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-03-27 18:51:03
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-07-21 20:53:21
+ * @Last Modified time: 2026-12-04 17:28:59
  **/
 
 "use strict";
@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
 	new OpusAsyncPage();
 
 	// Masking numbers
-	$(".form-control-opus-mask-fiat").mask("# ##0.00", ogl.standardMask());
+	$(".form-control-opus-mask-fiat").mask(ogl.MASK_FIAT, ogl.standardMask());
 	//$(".opus-mask-percent").mask("##0.00", ogl.standardMask());
 	//$(".opus-mask-crypto").mask("# ##0.00 000 000", ogl.standardMask());
 });
@@ -162,4 +162,10 @@ class ogl {
 			},
 		};
 	}
+
+	/** @type {string} FIAT mask pattern (2 decimal places) */
+	static MASK_FIAT = "# ##0.00";
+
+	/** @type {string} CRYPTO mask pattern (8 decimal places) */
+	static MASK_CRYPTO = "# ##0.00 000 000";
 }

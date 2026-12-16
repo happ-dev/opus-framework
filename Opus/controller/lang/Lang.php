@@ -46,15 +46,24 @@ class Lang
 	 * If the input contains '|' and the part after '|' matches a valid Lang key pattern,
 	 * it attempts translation using the Lang key. Falls back to the English description.
 	 *
+	 * When $args are provided, the resolved translation is passed through sprintf().
+	 * Translation value must use sprintf placeholders: %s (string), %d (int), etc.
+	 *
+	 * JSON:  "app.save.success": "Report %s saved"
+	 * PHP:   Lang::getInstance()->get('app.save.success', 'Monthly')  // "Report Monthly saved"
+	 *
 	 * @param string|null $key The translation key or DB comment string
+	 * @param string ...$args Optional sprintf arguments for placeholder substitution
 	 * @return string The translated string, fallback description, or the key itself
 	 */
-	public function get(?string $key): string
+	public function get(?string $key, string ...$args): string
 	{
-		return match (true) {
+		$translation = match (true) {
 			$key && preg_match('/^(.+)\|([a-z][a-z0-9_.]+)$/s', $key, $m) === 1 => self::$translations[$m[2]] ?? $m[1],
 			default => self::$translations[$key] ?? $key
 		};
+
+		return $args ? sprintf($translation, ...$args) : $translation;
 	}
 
 	/**

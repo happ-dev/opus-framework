@@ -6,13 +6,15 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-07-20 16:00:43
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-10-28 17:59:45
+ * @Last Modified time: 2026-12-07 22:33:12
  **/
 
 namespace Opus\html\form;
 
 use stdClass;
+use PDO;
 use Opus\html\form\Form;
+use Opus\config\Config;
 use Opus\controller\lang\Lang;
 use Opus\controller\exception\ControllerException;
 use Opus\storage\db\Db;
@@ -170,7 +172,7 @@ class StandardFormElements
 
 		return match ($options->floating) {
 			true => <<<HTML
-			<div class="input-group {$options->margin} {$options->shadow}{$glow}" style="{$options->style}">
+			<div class="input-group {$options->margin} {$options->shadow} {$glow}" style="{$options->style}">
 				<span class="input-group-text"><i class="is-opus-black bi {$options->icon}"></i></span>
 				<div class="form-floating">
 					{$form->getElement($element['name'])}
@@ -478,7 +480,7 @@ class StandardFormElements
 
 		// Build option array
 		$elementOption = match (true) {
-			$isOpusSelect && $hasEvent => ['empty' => true],
+			$isOpusSelect && $hasEvent => self::resolveAjaxDefault($data, $isMultiple),
 			$hasOptgroups => ['all' => false],
 			$hasText || !$isOpusSelect => array_merge_recursive(['all' => false], self::resolveSelectOption($data)),
 			default => ['empty' => true]
@@ -519,6 +521,183 @@ class StandardFormElements
 		$form->addElement($element);
 		$data['el'] = self::createElement($form, $element, $options);
 		unset($form);
+	}
+
+	/**
+	 * Resolves pre-selected <option> elements for AJAX OpusSelect from asyncSelect config.
+	 *
+	 * When $data['value'] is set, reads the asyncSelect config (SQL or static),
+	 * fetches matching text for the given value(s), and returns an option array
+	 * with text/value/selected keys. JS OpusSelect detects these <option selected>
+	 * and marks them visually when AJAX options load.
+	 *
+	 * @param array $data Element data with 'value' and 'template' (app, event)
+	 * @param bool $isMultiple Whether the select is multiple
+	 * @return array Option array for Form::addElement (['empty' => true] when no value)
+	 */
+	private static function resolveAjaxDefault(array $data, bool $isMultiple): array
+	{
+		if (!isset($data['value']) || $data['value'] === null || $data['value'] === '') {
+			return ['empty' => true];
+		}
+
+		$async = Config::getConfig($data['template']['app'])
+			->asyncSelect->{$data['template']['event']} ?? null;
+
+		if ($async === null) {
+			return ['empty' => true];
+		}
+
+		$values = is_array($data['value']) ? $data['value'] : [$data['value']];
+		$texts = [];
+		$matchedValues = [];
+
+		// Flat scenarios
+		if (isset($async->text)) {
+			$query = Common::isQuery($async->text);
+
+			if ($query === 'value') {
+				// SQL 2 columns: SELECT value_col, text_col FROM ...
+				$sql = rtrim(trim($async->text), ';');
+				preg_match('/SELECT\s+(.+?)\s+FROM/i', $sql, $m);
+				$cols = self::splitSelectColumns($m[1]);
+				$valueCol = preg_match('/\bAS\s+(\w+)\s*$/i', $cols[0], $a) ? $a[1] : trim($cols[0]);
+				$textCol = preg_match('/\bAS\s+(\w+)\s*$/i', $cols[1], $a) ? $a[1] : trim($cols[1]);
+
+				$rows = self::fetchByValues($sql, $valueCol, $textCol, $values);
+				foreach ($rows as $row) {
+					$matchedValues[] = $row[$valueCol];
+					$texts[] = $row[$textCol];
+				}
+			} elseif ($query === 'text') {
+				// SQL 1 column: text = value
+				foreach ($values as $v) {
+					$matchedValues[] = $v;
+					$texts[] = $v;
+				}
+			} elseif ($query === false && is_array($async->text)) {
+				// Static arrays
+				$staticValues = isset($async->value) ? (array) $async->value : (array) $async->text;
+				$staticTexts = (array) $async->text;
+
+				foreach ($values as $v) {
+					$idx = array_search($v, $staticValues);
+					if ($idx !== false) {
+						$matchedValues[] = $staticValues[$idx];
+						$texts[] = $staticTexts[$idx];
+					}
+				}
+			}
+		}
+
+		// Optgroup scenarios
+		if (isset($async->opt)) {
+			foreach ($async->opt as $group) {
+				$query = Common::isQuery($group->text ?? '');
+
+				if ($query === 'value') {
+					$sql = rtrim(trim($group->text), ';');
+					preg_match('/SELECT\s+(.+?)\s+FROM/i', $sql, $m);
+					$cols = self::splitSelectColumns($m[1]);
+					$valueCol = preg_match('/\bAS\s+(\w+)\s*$/i', $cols[0], $a) ? $a[1] : trim($cols[0]);
+					$textCol = preg_match('/\bAS\s+(\w+)\s*$/i', $cols[1], $a) ? $a[1] : trim($cols[1]);
+
+					$remaining = array_values(array_diff(array_map('strval', $values), array_map('strval', $matchedValues)));
+					if (empty($remaining)) break;
+
+					$rows = self::fetchByValues($sql, $valueCol, $textCol, $remaining);
+					foreach ($rows as $row) {
+						$matchedValues[] = $row[$valueCol];
+						$texts[] = $row[$textCol];
+					}
+				} elseif ($query === 'text') {
+					foreach ($values as $v) {
+						if (!in_array((string) $v, array_map('strval', $matchedValues))) {
+							$matchedValues[] = $v;
+							$texts[] = $v;
+						}
+					}
+				} elseif ($query === false && is_array($group->text)) {
+					$staticValues = isset($group->value) ? (array) $group->value : (array) $group->text;
+					$staticTexts = (array) $group->text;
+
+					foreach ($values as $v) {
+						if (!in_array((string) $v, array_map('strval', $matchedValues))) {
+							$idx = array_search($v, $staticValues);
+							if ($idx !== false) {
+								$matchedValues[] = $staticValues[$idx];
+								$texts[] = $staticTexts[$idx];
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if (empty($matchedValues)) {
+			return ['empty' => true];
+		}
+
+		$selected = $isMultiple
+			? range(0, count($matchedValues) - 1)
+			: 0;
+
+		return [
+			'all' => false,
+			'text' => $texts,
+			'value' => $matchedValues,
+			'selected' => $selected
+		];
+	}
+
+	/**
+	 * Fetches rows from a subquery filtered by value column using prepared statements.
+	 *
+	 * @param string $sql Base SQL query (without semicolon)
+	 * @param string $valueCol Value column alias
+	 * @param string $textCol Text column alias
+	 * @param array $values Values to match against
+	 * @return array Matching rows
+	 */
+	private static function fetchByValues(string $sql, string $valueCol, string $textCol, array $values): array
+	{
+		$paramNames = array_map(fn($i) => ":v{$i}", range(0, count($values) - 1));
+		$placeholders = implode(',', $paramNames);
+		$params = [
+			'prepare' => "SELECT t.{$valueCol}, t.{$textCol} FROM ({$sql}) AS t WHERE t.{$valueCol}::text IN ({$placeholders})",
+			'params' => $paramNames,
+			'pdoTypes' => array_fill(0, count($values), PDO::PARAM_STR)
+		];
+		foreach ($values as $i => $v) $params[":v{$i}"] = (string) $v;
+		return Db::dbExecute($params);
+	}
+
+	/**
+	 * Splits SQL column list by commas at top level (ignores commas inside parentheses).
+	 *
+	 * @param string $columnList Raw column list from SELECT ... FROM
+	 * @return array Array of trimmed column expressions
+	 */
+	private static function splitSelectColumns(string $columnList): array
+	{
+		$cols = [];
+		$depth = 0;
+		$current = '';
+
+		for ($i = 0, $len = strlen($columnList); $i < $len; $i++) {
+			$ch = $columnList[$i];
+			if ($ch === '(') $depth++;
+			elseif ($ch === ')') $depth--;
+			elseif ($ch === ',' && $depth === 0) {
+				$cols[] = trim($current);
+				$current = '';
+				continue;
+			}
+			$current .= $ch;
+		}
+
+		$cols[] = trim($current);
+		return $cols;
 	}
 
 	private static function resolveSelectOptgroups(array &$data): array

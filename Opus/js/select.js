@@ -854,6 +854,25 @@ class OpusSelect {
 	}
 
 	/**
+	 * Sets selected values on a bound OpusSelect and updates its visual state.
+	 * Works for single, multi, and visible modes (static and AJAX).
+	 *
+	 * @param {HTMLSelectElement} select - The native select element.
+	 * @param {string|string[]} values - Value or array of values to select.
+	 */
+	static setValues(select, values) {
+		const instance = this.getInstance();
+		if (!instance.#selects.has(select)) return;
+
+		const arr = Array.isArray(values) ? values : [values];
+		Array.from(select.options).forEach(o => {
+			o.selected = arr.includes(o.value);
+		});
+
+		select.dispatchEvent(new Event('change'));
+	}
+
+	/**
 	 * Binds a delegated change listener on the container for all OpusSelect elements.
 	 * Callback receives the native select and its current value (string for single, array for multi).
 	 *

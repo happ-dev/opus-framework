@@ -18,6 +18,7 @@ use Opus\html\form\Form;
 use Opus\controller\request\Request;
 use Opus\controller\lang\Lang;
 use Opus\controller\exception\ControllerException;
+use Opus\controller\auth\Authorization;
 
 /**
  * Adds a new sidebar navigation to the collection
@@ -362,6 +363,33 @@ class Sidebar		// all CSS class are to be improved as soon as they are created!!
 
 		// Items
 		foreach ($items as $key => $item) {
+			// Skip items the user has no access to
+			if (!Authorization::accessSidebar($item['access'])) {
+				continue;
+			}
+
+			// Filter dropdown children by access
+			if (isset($item['dropdown'])) {
+				$item['dropdown'] = array_values(array_filter(
+					$item['dropdown'],
+					fn($child) => $child === 'hr' || Authorization::accessSidebar($child['access'])
+				));
+
+				// Remove leading, trailing and consecutive 'hr' dividers
+				$item['dropdown'] = array_values(array_filter(
+					$item['dropdown'],
+					fn($child, $i) => $child !== 'hr'
+						|| ($i > 0 && $i < count($item['dropdown']) - 1
+							&& $item['dropdown'][$i - 1] !== 'hr'),
+					ARRAY_FILTER_USE_BOTH
+				));
+
+				// Skip parent if no children left after filtering
+				if (empty($item['dropdown'])) {
+					continue;
+				}
+			}
+
 			$el = $this->sidebarElement($form, $item, $options);
 
 			$this->sidebars[$name]['items'][$key] = match (true) {

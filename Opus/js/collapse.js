@@ -205,7 +205,15 @@ class OpusCollapse {
 	 * If onShow is not provided, response.body is injected into bodyRowColClass by default.
 	 * On hide: resets collapse to initial state and executes optional onHide callback.
 	 *
+	 * When method is 'POST', routing data (this.data) is appended as query params in the URL.
+	 * The beforeSend callback is called before each AJAX request and must return an object
+	 * that will be sent as JSON body. This ensures form values are always fresh.
+	 *
 	 * @param {Object} [options={}] - Configuration options
+	 * @param {string} [options.method='GET'] - HTTP method for AJAX request ('GET' or 'POST')
+	 * @param {Function|null} [options.beforeSend=null] - Callback executed before AJAX request (POST only).
+	 *     Must return an object to be sent as JSON body. Called on every collapse open
+	 *     to collect fresh form values
 	 * @param {Function|null} [options.onShow=null] - Callback executed after AJAX response is loaded,
 	 *     receives parsed response object. Use to customize body content injection
 	 * @param {Function|null} [options.onRender=null] - Callback executed after body content is injected,
@@ -214,16 +222,26 @@ class OpusCollapse {
 	 *     use to trigger external actions (e.g. DataTable reload)
 	 *
 	 * @example
+	 * // GET mode (default)
 	 * collapse.bindAjaxCollapse({
-	 *     onRender: () => {
-	 *         highlightCode(collapse.el);
-	 *     },
-	 *     onHide: () => {
-	 *         dtTable.ajax.reload();
-	 *     }
+	 *     onShow: (response) => { ... }
+	 * });
+	 *
+	 * @example
+	 * // POST mode: routing params in URL, beforeSend collects fresh form data as JSON body
+	 * collapse.bindAjaxCollapse({
+	 *     method: 'POST',
+	 *     beforeSend: () => ({
+	 *         interval: $('#id_input_interval').val(),
+	 *         accounts: $('#id_input_accounts').val(),
+	 *         currency: $('#id_input_currency').val()
+	 *     }),
+	 *     onShow: (response) => { ... }
 	 * });
 	 */
 	bindAjaxCollapse(options = {}) {
+		const method = options.method || "GET";
+		const beforeSend = options.beforeSend || null;
 		const onShow = options.onShow || null;
 		const onRender = options.onRender || null;
 		const onHide = options.onHide || null;
@@ -231,9 +249,14 @@ class OpusCollapse {
 		this.el.addEventListener("show.bs.collapse", () => {
 			this.ajaxInitialConditions();
 
+			const isPost = method === "POST";
+			const postData = isPost && beforeSend ? beforeSend() : null;
+
 			$.ajax({
-				url: this.link,
-				data: this.data,
+				url: isPost ? this.link + "&" + $.param(this.data) : this.link,
+				data: isPost ? JSON.stringify(postData) : this.data,
+				type: method,
+				contentType: isPost ? "application/json" : undefined,
 				cache: false,
 			})
 				.done((result) => {

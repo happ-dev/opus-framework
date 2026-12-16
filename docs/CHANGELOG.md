@@ -8,6 +8,7 @@
 - [x] `CliTable::writeTableHorizontal()` — missing 1-char left padding in cells — added space prefix in `printf` format string
 - [x] `StorageException` / `ControllerException` — when `'details' => null`, displays literal `$value$` instead of nothing
 - [x] `AbstractDb::validateTransactionParams()` — `params` was required in validation rules for `prepare` scenario, making auto-extract from SQL unreachable. Removed `params` from required keys; now auto-extracted via `preg_match_all('/(:\w+)/')` when not provided, consistent with `validateExecuteParams()` behavior.
+- [x] `AbstractDb::validateExecuteParams()` / `validateTransactionParams()` — `array_unique()` on auto-extracted params preserved original non-sequential keys from `preg_match_all`, causing `pdoTypes[$index]` lookup to fail when SQL reuses the same placeholder. Added `array_values()` after `array_unique()` to reset keys to sequential `0..N-1`.
 
 ### Plans
 - [x] Setup CLI — `php index.php setup` ([docs/PLAN_SetupCli.md](PLAN_SetupCli.md))
@@ -23,17 +24,22 @@
 
 ### Sidebar
 - [x] `ValidateSidebarItems::validateItems()` / `validateItem()` — string `'hr'` in items array causes type error — added `continue` to skip divider strings in both top-level and dropdown validation loops
+- [x] `Sidebar` access control — optional `access` key on sidebar items (integer level). `ValidateSidebarItems` defaults to `0` (visible to all) for backward compatibility. `Sidebar::addSidebar()` filters items via `Authorization::accessSidebar()`. Dropdown children filtered individually; parent hidden when no children remain. New `Authorization::accessSidebar(int): bool` method. `TraitHTML::EXCLUDED_KEYS` updated to exclude `access` from HTML attributes.
 
 ### CSS / JS
-- [x] `dashboard-opus` — new CSS class for fixed-width dashboard panel (`flex: 0 0 20%`)
+- [x] `dashboard-opus` — responsive width: `25%` on screens ≤ 1920px (`@media max-width: 1920px`), default `20%` on larger screens
 - [x] `dashboard-opus-hidden` — responsive hide: dashboard hidden on small screens (`< 1400px`) only when async page is active
 - [x] `OpusAsyncPage` — toggle `dashboard-opus-hidden` class on `load()` / `close()`
 - [x] `OpusAsyncPage.alert()` — static method for dismissible Bootstrap alerts inside async pages. Accepts plain string or `ControllerException` response object `{message, details}`. Auto-selects icon and shadow by type (`success`/`danger`/`warning`). Auto-dismiss with fade. Requires `.async-page-alerts` container in async page body.
 - [x] `OpusAsyncPage.submitStart()` / `submitEnd()` — static methods for spinner animation on submit/save buttons inside async pages. `submitStart(btn)` disables button and adds `spinner-border` classes to `<span>`. `submitEnd(btn)` removes spinner and re-enables button.
+- [x] `OpusSelect.setValues()` — static method to programmatically set selected values on a bound OpusSelect. Accepts single value or array. Updates native `<option>` states and triggers `#syncState` via `change` event. Works for single, multi, and visible modes (static and AJAX).
 - [x] `carousel-control-prev-icon` / `carousel-control-next-icon` — custom icon colors (success) for light and dark theme, `filter: none` override for dark mode
 - [x] `btn-check` toggle icon swap — `.btn-check:checked + .btn > .bi-square::before` overrides glyph to `bi-check-square` (`\f27a`) via CSS only, no JS needed
 - [ ] Chart library (chart.js + optional API for data fetching)
 - [ ] Copy to clipboard — click icon to copy text (e.g. table cell, code block)
+
+### Lang
+- [x] `Lang::get()` — added variadic `string ...$args` parameter. When provided, the resolved translation is passed through `sprintf($translation, ...$args)`. Fully backward-compatible — without arguments behaves identically to before.
 
 ### Buttons
 - [x] `Buttons::confirmButton()` — new Bootstrap `btn-check` toggle button (checkbox + label). Returns raw HTML string (not array) because `Form::addElement()` cannot render `<input>` + `<label>` pair. Options: `text` (lang key), `icon` (bi class), `variant` (outline color), `style` (inline CSS), `disabled`
@@ -43,6 +49,7 @@
 
 ### StandardFormElements
 - [x] `glow` option — new `$options->glow` (bool, default `false`). Adds `placeholder-glow` class to `input-group` wrapper in `createElement()` (floating mode only). JS can then toggle `placeholder` class on children for skeleton loading effect.
+- [x] `selectValue()` AJAX pre-selected defaults — Scenario 2 (OpusSelect AJAX) now renders `<option value="X" selected>Text</option>` when `$data['value']` is set. New `resolveAjaxDefault()` reads `asyncSelect` config, resolves text via `fetchByValues()` (SQL prepared statements) or static array lookup. Supports flat and optgroup scenarios, single and multi. JS `#createAjaxOptionItem` detects pre-existing `<option>` and marks them visually.
 
 ### Docs
 - [x] `CONFIGURATION_LDAP.md` — translated from Polish to English (all other CONFIGURATION docs were already in English)

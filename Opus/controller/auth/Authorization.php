@@ -235,6 +235,17 @@ class Authorization
 	}
 
 	/**
+	 * Checks if the current user has access to a sidebar item.
+	 *
+	 * @param int $access Required access level
+	 * @return bool True if user's session level meets the requirement
+	 */
+	public static function accessSidebar(int $access): bool
+	{
+		return (int) $_SESSION['level'] >= $access;
+	}
+
+	/**
 	 * Validates access permissions for table editor strategy
 	 *
 	 * @param object $config Configuration object containing:

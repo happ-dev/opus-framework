@@ -167,7 +167,7 @@ abstract class AbstractDb implements InterfaceDb
 		$params['params'] = isset($params['params'])
 			? $optional['params']($params['params'])
 			: (preg_match_all('/(:\w+)/', $params['prepare'], $matches)
-				? array_unique($matches[1])
+				? array_values(array_unique($matches[1]))
 				: []);
 
 		$params['pdoTypes'] = isset($params['pdoTypes'])
@@ -287,7 +287,7 @@ abstract class AbstractDb implements InterfaceDb
 				// Auto-extract params from SQL if not provided
 				if (!isset($params[$index]['params'])) {
 					$params[$index]['params'] = preg_match_all('/(:\w+)/', $params[$index]['prepare'], $matches)
-						? array_unique($matches[1])
+						? array_values(array_unique($matches[1]))
 						: [];
 				}
 

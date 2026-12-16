@@ -340,8 +340,11 @@ class TableEventValidate
 
 		$keys = array_keys(get_object_vars($this->config->table->disabled));
 
-		// Validate disabled columns exist in table columns when join is false
-		if ($this->config->table->join === false) {
+		// Skip column existence check when using view or columns is false
+		if ($this->config->table->join === false
+			&& $this->config->table->columns !== false
+			&& !isset($this->config->table->view)
+		) {
 			$columnsValue = array_map(
 				function ($value) {
 					return $value->db;
@@ -401,6 +404,11 @@ class TableEventValidate
 
 		// Unconditional exit if no configuration
 		if (!$this->config->table->searchby || !is_object($this->config->table->searchby) || empty($this->config->table->searchby)) {
+			return;
+		}
+
+		// Skip column existence check when using view or columns is false
+		if ($this->config->table->columns === false || isset($this->config->table->view)) {
 			return;
 		}
 

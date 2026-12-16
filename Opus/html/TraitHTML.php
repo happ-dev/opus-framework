@@ -15,5 +15,5 @@ trait TraitHTML
 {
 	const VALID_LANG_KEY = ['options' => ['regexp' => '/^[a-zA-Z]+(\.[a-zA-Z]+)*$/']];
 	const VALID_HREF = ['options' => ['regexp' => '/^page=(\w+)(?:&spage=(\w+))?$/']];
-	const EXCLUDED_KEYS = ['href', 'icon', 'text', 'dropdown'];
+	const EXCLUDED_KEYS = ['href', 'icon', 'text', 'dropdown', 'access'];
 }

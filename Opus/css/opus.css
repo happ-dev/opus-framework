@@ -278,6 +278,13 @@
 	overflow-x: hidden;
 }
 
+@media (max-width: 1920px) {
+	.dashboard-opus {
+		flex: 0 0 25%;
+		max-width: 25%;
+	}
+}
+
 @media (max-width: 1399.98px) {
 	.offcanvas-body .nav-link-opus {
 		font-size: var(--bs-body-font-size) !important;
@@ -947,6 +954,20 @@
 
 .opus-select-input-group {
 	border-radius: 0 var(--bs-border-radius) var(--bs-border-radius) 0;
+}
+
+.input-group:has(.opus-select-wrapper) {
+	flex-wrap: nowrap;
+}
+
+.input-group > .opus-select-wrapper {
+	border: none;
+}
+
+.input-group > .opus-select-wrapper:focus-within,
+.input-group > .opus-select-wrapper--open {
+	border-color: transparent !important;
+	box-shadow: none !important;
 }
 
 .opus-select-sm {
