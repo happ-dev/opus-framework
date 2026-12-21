@@ -328,7 +328,9 @@ class OpusSelect {
 				try {
 					const json = typeof result === "string" ? JSON.parse(result) : result;
 
-					if (!append) ctx.list.innerHTML = "";
+					if (!append) {
+						ctx.list.querySelectorAll(".opus-select-option:not(.opus-select-option--static), .opus-select-optgroup").forEach((el) => el.remove());
+					}
 
 					this.#renderAjaxOptions(json, ctx.list, config, select);
 
@@ -446,7 +448,9 @@ class OpusSelect {
 
 			this.#updateTrigger(select, config, data.wrapper);
 		} else {
-			select.innerHTML = "";
+			Array.from(select.options).forEach((o) => {
+				if (o.value !== "") o.remove();
+			});
 			const option = new Option(opt.text, opt.value, false, true);
 			select.appendChild(option);
 
@@ -665,6 +669,23 @@ class OpusSelect {
 		if (data.source === "ajax") {
 			data.ajaxOffset = 0;
 			popup.list.innerHTML = "";
+			const staticOpt = select.querySelector('option[value=""]');
+			if (staticOpt && !config.multiple) {
+				const item = document.createElement("div");
+				item.className = "opus-select-option opus-select-option--static";
+				item.dataset.value = "";
+				const text = document.createElement("span");
+				text.textContent = staticOpt.text;
+				item.appendChild(text);
+				item.addEventListener("click", () => {
+					Array.from(select.options).forEach((o) => (o.selected = o.value === ""));
+					data.wrapper.querySelector(".opus-select-trigger").textContent = staticOpt.text;
+					popup.list.querySelector(".opus-select-option--selected")?.classList.remove("opus-select-option--selected");
+					this.#close();
+					select.dispatchEvent(new Event("change"));
+				});
+				popup.list.appendChild(item);
+			}
 			popup.footer.style.display = "none";
 			this.#showFooterSpinner(popup.footer);
 			popup.footer.style.display = "";
@@ -768,10 +789,10 @@ class OpusSelect {
 	#updateTrigger(select, config, wrapper) {
 		const trigger = wrapper.querySelector(".opus-select-trigger");
 		if (!trigger) return;
-		const selected = Array.from(select.options).filter((o) => o.selected && o.dataset.ftext === undefined);
+		const selected = Array.from(select.options).filter((o) => o.selected && o.value !== "" && o.dataset.ftext === undefined);
 
 		if (selected.length === 0) {
-			const ftext = Array.from(select.options).find((o) => o.dataset.ftext !== undefined);
+			const ftext = Array.from(select.options).find((o) => o.dataset.ftext !== undefined || o.value === "");
 			trigger.textContent = ftext?.text || "";
 			return;
 		}
@@ -864,11 +885,13 @@ class OpusSelect {
 		const instance = this.getInstance();
 		if (!instance.#selects.has(select)) return;
 
+		const data = instance.#selects.get(select);
 		const arr = Array.isArray(values) ? values : [values];
 		Array.from(select.options).forEach(o => {
 			o.selected = arr.includes(o.value);
 		});
 
+		instance.#updateTrigger(select, data.config, data.wrapper);
 		select.dispatchEvent(new Event('change'));
 	}
 

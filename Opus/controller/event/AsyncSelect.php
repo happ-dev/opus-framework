@@ -6,7 +6,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-07-29 19:31:04
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-01 18:01:17
+ * @Last Modified time: 2026-12-21 10:35:00
  **/
 
 namespace Opus\controller\event;
@@ -50,6 +50,7 @@ use Opus\storage\db\Db;
  */
 class AsyncSelect
 {
+	const FROM_API = '0000';
 	const FLAT_TEXT = '1000';
 	const FLAT_VALUE = '1100';
 	const FLAT_TEXT_SQL = '1001';
@@ -109,6 +110,7 @@ class AsyncSelect
 	private function fetchData(): object
 	{
 		return match ($this->config->scenario) {
+			self::FROM_API => $this->fromApi(),
 			self::FLAT_TEXT => $this->flatText(),
 			self::FLAT_VALUE => $this->flatValue(),
 			self::FLAT_TEXT_SQL => $this->flatTextSql(),
@@ -588,5 +590,18 @@ class AsyncSelect
 		]);
 
 		return (int) ($result[0]['__total'] ?? 0);
+	}
+
+	/**
+	 * FROM_API scenario — delegates to external controller class.
+	 * Loads file and class from asyncSelect config (file/class keys).
+	 * Target class must implement InterfaceSelectController::selectAction().
+	 * Passes $this->config with parsed limit, offset, search.
+	 */
+	private function fromApi(): object
+	{
+		require_once $this->config->async->file;
+		$objEvent = new $this->config->async->class;
+		return $objEvent->selectAction($this->config);
 	}
 }

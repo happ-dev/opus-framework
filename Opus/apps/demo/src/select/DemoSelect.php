@@ -71,6 +71,7 @@ class DemoSelect implements InterfacePageController
 			$this->bodyTabInfo(),
 			$this->bodyTabPHP(),
 			$this->bodyTabPHPElements(),
+			$this->bodyTabPHPApi(),
 			$this->bodyTabJS(),
 			$this->bodyTabConfig(),
 		];
@@ -253,6 +254,14 @@ class DemoSelect implements InterfacePageController
 		// Opus grouped multiple text, value from ajax, sql
 		$multipleOptAjaxValueSql = DemoSelectElements::$multipleOptAjaxValueSql;
 		StandardFormElements::selectValue($multipleOptAjaxValueSql);
+
+		// Opus select from API controller
+		$selectAjaxFromApi = DemoSelectElements::$selectAjaxFromApi;
+		StandardFormElements::selectValue($selectAjaxFromApi);
+
+		// Opus multiple from API controller
+		$multipleAjaxFromApi = DemoSelectElements::$multipleAjaxFromApi;
+		StandardFormElements::selectValue($multipleAjaxFromApi);
 
 		$this->table->addTable([
 			'attributes' => [
@@ -612,6 +621,27 @@ class DemoSelect implements InterfacePageController
 						<div class="pt-3">{$multipleOptAjaxValueSql['el']}</div>
 					</div>
 					HTML
+				],
+				[
+					'option' => "asyncSelect['file'] + ['class']",
+					'type' => 'string',
+					'default' => '—',
+					'desc' => $this->lang->get('demo.select.tab.fromApi.desc'),
+					'preview' => <<<HTML
+					<div class="row pt-2">
+						<div class="col">
+							<div class="d-inline-flex ps-2 pt-2 pe-2 pb-3">
+								<span class="text-lime bs-opus-black-3d px-2 py-2" style="text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); border-radius: var(--bs-border-radius);">
+									{$this->lang->get('demo.select.tab.preview.row17')}
+								</span>
+							</div>
+						</div>
+					</div>
+					<div class="row align-items-center p-2">
+						<div>{$selectAjaxFromApi['el']}</div>
+						<div class="pt-3">{$multipleAjaxFromApi['el']}</div>
+					</div>
+					HTML
 				]
 			]
 		]);
@@ -704,6 +734,46 @@ class DemoSelect implements InterfacePageController
 		$obj->button = $this->form->getElement('opus-btn-demo-select-tab-php-el');
 		$obj->content = <<<HTML
 		<div class="tab-pane fade" id="id_opus-demo-select-tab-php-el" role="tabpanel" aria-labelledby="id_opus-btn-demo-buttons-tab-php-el" tabindex="0">
+			<pre><code class="mt-3 language-php">{$content}</code></pre>
+		</div>
+		HTML;
+
+		return $obj;
+	}
+
+	/**
+	 * Builds the PHP-Api tab displaying DemoSelectApi.php source code
+	 *
+	 * @return object{button: string, content: string}
+	 */
+	private function bodyTabPHPApi(): object
+	{
+		$obj = new stdClass();
+		$this->form->addElement([
+			'name' => 'opus-btn-demo-select-tab-php-api',
+			'id' => 'id_opus-btn-demo-select-tab-php-api',
+			'tag' => 'button',
+			'text' => '<i class="me-1 bi bi-filetype-php"></i><em>PHP-Api</em>',
+			'attributes' => [
+				'type' => 'button',
+				'class' => 'nav-link nav-link-opus',
+				'data-bs-toggle ' => 'tab',
+				'data-bs-target' => '#id_opus-demo-select-tab-php-api',
+				'role' => 'tab',
+				'aria-controls' => 'id_opus-demo-select-tab-php-api',
+				'aria-selected' => 'false'
+			]
+		]);
+
+		$content = htmlspecialchars(
+			file_get_contents('vendor/Opus/apps/demo/src/select/DemoSelectApi.php'),
+			ENT_QUOTES | ENT_SUBSTITUTE,
+			'UTF-8'
+		);
+
+		$obj->button = $this->form->getElement('opus-btn-demo-select-tab-php-api');
+		$obj->content = <<<HTML
+		<div class="tab-pane fade" id="id_opus-demo-select-tab-php-api" role="tabpanel" aria-labelledby="id_opus-btn-demo-select-tab-php-api" tabindex="0">
 			<pre><code class="mt-3 language-php">{$content}</code></pre>
 		</div>
 		HTML;

@@ -39,6 +39,8 @@ class ValidateAppConfig
 	private const REGEX_TABLE_NAME = ['options' => ['regexp' => '/^[a-z_]+\.[a-z_]+$/']];
 	private const REGEX_ASYNC_FILE = ['options' => ['regexp' => '/^(vendor\/Opus\/)?apps\/[a-z]+\/src\/[a-zA-Z0-9\/_-]+\.php$/']];
 	private const REGEX_ASYNC_CLASS = ['options' => ['regexp' => '/^(Opus\\\\)?apps\\\\[a-z]+\\\\src\\\\([a-z]+\\\\)?[a-zA-Z]+Api$/']];
+	private const REGEX_ASYNC_SELECT_FILE = ['options' => ['regexp' => '/^(vendor\/Opus\/)?apps\/[a-z]+\/src\/[a-zA-Z0-9\/_-]+\.php$/']];
+	private const REGEX_ASYNC_SELECT_CLASS = ['options' => ['regexp' => '/^(Opus\\\\)?apps\\\\[a-z]+\\\\src\\\\([a-z]+\\\\)?[a-zA-Z]+$/']];
 	private const REGEX_ASYNC_PAGE_VIEW = ['options' => ['regexp' => '/^(vendor\/Opus\/)?apps\/[a-z]+\/src\/[a-zA-Z0-9\/_-]+\.php$/']];
 	private const REGEX_ASYNC_PAGE_CLASS = ['options' => ['regexp' => '/^(Opus\\\\)?apps\\\\[a-z]+\\\\src\\\\([a-z]+\\\\)?[a-zA-Z]+$/']];
 
@@ -72,6 +74,7 @@ class ValidateAppConfig
 			->validateAsyncPageSection($config)
 			->validateTableEventSection($config)
 			->validateAsyncEventSection($config)
+			->validateAsyncSelectSection($config)
 			->validateVendor($config);
 
 		if (!empty($validator->errors)) {
@@ -623,6 +626,61 @@ class ValidateAppConfig
 						default => "Invalid value for asyncEvent.{$key}.{$field}"
 					};
 				}
+			}
+		}
+
+		return $this;
+	}
+
+	/**
+	 * Validates the asyncSelect section of the configuration
+	 *
+	 * Each entry must have:
+	 * - type: must be 'api'
+	 * - access: must be an integer between 0 and 9
+	 * - Plus one of:
+	 *   a) file + class (FROM_API scenario — delegated to external controller)
+	 *   b) text (string SQL or array) + optional value (array)
+	 *   c) opt (array of optgroup objects)
+	 *
+	 * @param object $config The configuration object to validate
+	 * @return self Returns this instance for method chaining
+	 */
+	private function validateAsyncSelectSection(object $config): self
+	{
+		if (!property_exists($config, 'asyncSelect')) {
+			return $this;
+		}
+
+		foreach ($config->asyncSelect as $key => $entry) {
+
+			if (!is_object($entry)) {
+				$this->errors[] = "Invalid asyncSelect.{$key} configuration: must be an object";
+				continue;
+			}
+
+			if (!property_exists($entry, 'type') || $entry->type !== 'api') {
+				$this->errors[] = "asyncSelect.{$key}.type must be 'api'";
+			}
+
+			if (!property_exists($entry, 'access') || filter_var($entry->access, FILTER_VALIDATE_INT, self::REGEX_ACCESS) === false) {
+				$this->errors[] = "asyncSelect.{$key}.access must be an integer between 0 and 9";
+			}
+
+			$hasFile = property_exists($entry, 'file');
+			$hasClass = property_exists($entry, 'class');
+			$hasText = property_exists($entry, 'text');
+			$hasOpt = property_exists($entry, 'opt');
+
+			if ($hasFile || $hasClass) {
+				if (!$hasFile || !filter_var($entry->file, FILTER_VALIDATE_REGEXP, self::REGEX_ASYNC_SELECT_FILE)) {
+					$this->errors[] = "Invalid file path format in asyncSelect.{$key}: " . ($entry->file ?? 'missing');
+				}
+				if (!$hasClass || !filter_var($entry->class, FILTER_VALIDATE_REGEXP, self::REGEX_ASYNC_SELECT_CLASS)) {
+					$this->errors[] = "Invalid class name format in asyncSelect.{$key}: " . ($entry->class ?? 'missing');
+				}
+			} elseif (!$hasText && !$hasOpt) {
+				$this->errors[] = "asyncSelect.{$key} must have 'file'+'class', 'text', or 'opt'";
 			}
 		}
 

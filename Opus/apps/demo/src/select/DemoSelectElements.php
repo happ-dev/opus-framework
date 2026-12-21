@@ -503,4 +503,29 @@ class DemoSelectElements
 	];
 	// #endregion value
 
+	// #region fromApi
+	// Opus select from API controller
+	public static array $selectAjaxFromApi = [
+		'attname' => 'demo-select-from-api',
+		'comment' => 'demo.select.tab.preview.value',
+		'template' => [
+			'app' => 'demo',
+			'event' => 'demoSelectFromApi',
+			'select-opus' => true
+		]
+	];
+
+	// Opus multiple from API controller
+	public static array $multipleAjaxFromApi = [
+		'attname' => 'demo-multiple-from-api',
+		'comment' => 'demo.multiple.tab.preview.value',
+		'template' => [
+			'app' => 'demo',
+			'event' => 'demoSelectFromApi',
+			'select-opus' => true,
+			'multiple' => true
+		]
+	];
+	// #endregion fromApi
+
 }

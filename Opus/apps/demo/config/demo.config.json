@@ -211,6 +211,12 @@
 					"text": "SELECT id__payroll, CONCAT(lastname, ' ', firstname) AS name FROM demo.payroll WHERE id__payroll % 2 = 1;"
 				}
 			]
+		},
+		"demoSelectFromApi": {
+			"type": "api",
+			"access": 3,
+			"file": "vendor/Opus/apps/demo/src/select/DemoSelectApi.php",
+			"class": "Opus\\apps\\demo\\src\\select\\DemoSelectApi"
 		}
 	}
 }

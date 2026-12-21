@@ -6,7 +6,7 @@
  * @Author: Tomasz Ułazowski
  * @Date:   2026-07-29 19:31:33
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-01 15:34:40
+ * @Last Modified time: 2026-12-21 10:28:30
  **/
 
 namespace Opus\controller\event;
@@ -50,6 +50,7 @@ use Opus\libs\Common;
  */
 class AsyncSelectValidate
 {
+	const FROM_API = AsyncSelect::FROM_API;
 	const FLAT_TEXT = AsyncSelect::FLAT_TEXT;
 	const FLAT_VALUE = AsyncSelect::FLAT_VALUE;
 	const FLAT_TEXT_SQL = AsyncSelect::FLAT_TEXT_SQL;
@@ -77,6 +78,7 @@ class AsyncSelectValidate
 		$async = $this->config->async;
 
 		$this->config->scenario = match (true) {
+			isset($async->file, $async->class) => self::FROM_API,
 			isset($async->opt) => match (Common::isQuery($async->opt[0]->text ?? '')) {
 				false   => isset($async->opt[0]->value) ? self::OPT_VALUE : self::OPT_TEXT,
 				'text'  => self::OPT_TEXT_SQL,
@@ -108,7 +110,7 @@ class AsyncSelectValidate
 	 */
 	private function validate(): void
 	{
-		if (str_ends_with($this->config->scenario, '1')) return;
+		if (str_ends_with($this->config->scenario, '1') || $this->config->scenario === self::FROM_API) return;
 
 		$async = $this->config->async;
 		$event = $this->config->event;

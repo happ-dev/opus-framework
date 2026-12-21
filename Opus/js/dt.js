@@ -61,6 +61,7 @@ class OpusDataTable {
 			"&process=" +
 			this.process;
 		this.radio = "data-" + this.app + "-" + this.event + "-toggle";
+		this.ns = ".opus_dt_" + this.app + "_" + this.event;
 		this.headerSlot = null;
 		this.dt = null;
 	}
@@ -189,6 +190,7 @@ class OpusDataTable {
 
 	/** Destroys DataTable instance and cleans up */
 	destroyTable() {
+		jQuery(document).off("change" + this.ns);
 		if (this.dt) {
 			this.dt.destroy();
 			this.dt = null;
@@ -406,7 +408,7 @@ class OpusDataTable {
 
 	/** Binds radio toggle change to ajax.reload() (server-side mode) */
 	reloadTable() {
-		jQuery(document).on("change", `.dt-length input:radio[name=${this.radio}]`, (event) => {
+		jQuery(document).on("change" + this.ns, `.dt-length input:radio[name=${this.radio}]`, (event) => {
 			this.setStrategy($(event.target).val());
 			this.dt.ajax.reload();
 		});
@@ -414,7 +416,7 @@ class OpusDataTable {
 
 	/** Binds radio toggle change to update data-strategy on existing links (client-side mode) */
 	reloadBody() {
-		jQuery(document).on("change", `.dt-length input:radio[name=${this.radio}]`, (e) => {
+		jQuery(document).on("change" + this.ns, `.dt-length input:radio[name=${this.radio}]`, (e) => {
 			this.setStrategy($(e.target).val());
 			$(this.table).find("a[data-strategy]").attr("data-strategy", this.strategy);
 		});

@@ -479,11 +479,17 @@ class StandardFormElements
 		};
 
 		// Build option array
+		$hasFtext = isset($data['template']['ftext']);
 		$elementOption = match (true) {
+			$isOpusSelect && $hasEvent && $hasFtext => [
+				'all' => false,
+				'text' => [Lang::getInstance()->get($data['template']['ftext'])],
+				'value' => ['']
+			],
 			$isOpusSelect && $hasEvent => self::resolveAjaxDefault($data, $isMultiple),
 			$hasOptgroups => ['all' => false],
 			$hasText || !$isOpusSelect => array_merge_recursive(['all' => false], self::resolveSelectOption($data)),
-			default => ['empty' => true]
+			default => ['all' => false, 'empty' => true]
 		};
 
 		$element = [
@@ -502,9 +508,11 @@ class StandardFormElements
 		}
 
 		if (isset($element['option'])) {
-			$element['option']['ftext'] = isset($data['template']['ftext'])
-				? Lang::getInstance()->get($data['template']['ftext'])
-				: ($options->floating !== true ? $options->label : null);
+			$element['option']['ftext'] = ($isOpusSelect && $hasEvent && $hasFtext)
+				? null
+				: (isset($data['template']['ftext'])
+					? Lang::getInstance()->get($data['template']['ftext'])
+					: ($options->floating !== true ? $options->label : null));
 		}
 
 		$element['option']['selected'] = match (true) {
@@ -538,14 +546,14 @@ class StandardFormElements
 	private static function resolveAjaxDefault(array $data, bool $isMultiple): array
 	{
 		if (!isset($data['value']) || $data['value'] === null || $data['value'] === '') {
-			return ['empty' => true];
+			return ['all' => false, 'empty' => true];
 		}
 
 		$async = Config::getConfig($data['template']['app'])
 			->asyncSelect->{$data['template']['event']} ?? null;
 
 		if ($async === null) {
-			return ['empty' => true];
+			return ['all' => false, 'empty' => true];
 		}
 
 		$values = is_array($data['value']) ? $data['value'] : [$data['value']];
@@ -635,7 +643,7 @@ class StandardFormElements
 		}
 
 		if (empty($matchedValues)) {
-			return ['empty' => true];
+			return ['all' => false, 'empty' => true];
 		}
 
 		$selected = $isMultiple

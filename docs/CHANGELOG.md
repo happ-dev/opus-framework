@@ -38,6 +38,14 @@
 - [ ] Chart library (chart.js + optional API for data fetching)
 - [ ] Copy to clipboard — click icon to copy text (e.g. table cell, code block)
 
+- [x] `OpusModal.bindAjaxModal()` — added optional `signal` parameter (`AbortSignal`). When provided, passed to both `show.bs.modal` and `hide.bs.modal` `addEventListener` calls. Aborting the controller removes all listeners, preventing accumulation on persistent modal DOM elements across async page reloads.
+- [x] `OpusDataTable` — delegated `change` handlers on `document` (from `reloadTable()` / `reloadBody()`) now use jQuery namespace `.opus_dt_{app}_{event}`. `destroyTable()` calls `jQuery(document).off("change" + this.ns)` to remove them, preventing stale handlers from referencing destroyed `this.dt` instances.
+- [x] `OpusSelect` — `#selectAjaxOption` (single mode) no longer clears `select.innerHTML`. Instead removes only non-ftext options, preserving the `<option data-ftext>` placeholder. Fixes trigger text disappearing after clearing an AJAX-based single select.
+- [x] `OpusSelect.setValues()` — now calls `#updateTrigger` after updating option states, so trigger text reflects the new selection (or ftext placeholder when cleared). Previously only dispatched `change` event without visual update.
+- [x] `StandardFormElements::resolveAjaxDefault()` / `selectValue()` — all `['empty' => true]` returns now include `'all' => false`, preventing spurious `<option value="All">All</option>` rendering when the `all` key was missing.
+- [x] `StandardFormElements::selectValue()` — AJAX selects with `ftext` in template now render ftext as a regular `<option value="">` (first option) instead of `<option data-ftext>`. JS loads AJAX options after it. `ftext` on `$element['option']` set to `null` to prevent duplicate.
+- [x] `OpusSelect` — AJAX single-mode `#open` renders static ftext item (`.opus-select-option--static`) at top of popup from native `<option value="">`. Clicking it resets select. `#fetch` preserves static items when clearing. `#selectAjaxOption` preserves `<option value="">` in native select. `#updateTrigger` recognizes both `data-ftext` and `value=""` as placeholder.
+
 ### Lang
 - [x] `Lang::get()` — added variadic `string ...$args` parameter. When provided, the resolved translation is passed through `sprintf($translation, ...$args)`. Fully backward-compatible — without arguments behaves identically to before.
 

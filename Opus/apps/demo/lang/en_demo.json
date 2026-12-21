@@ -184,6 +184,7 @@
 	"demo.select.tab.floating.desc": "Floating label with icon in input-group",
 	"demo.select.tab.size.desc": "Bootstrap size class for select element",
 	"demo.select.tab.icon.desc": "Bootstrap icon class in floating label",
+	"demo.select.tab.fromApi.desc": "FROM_API scenario — data from external PHP class implementing InterfaceSelectController",
 	"demo.multiple.tab.preview.text": "Demo-multiple-text",
 	"demo.multiple.tab.preview.value": "Demo-multiple-value",
 	"demo.select.tab.preview.text": "Demo-text",
@@ -205,5 +206,6 @@
 	"demo.select.tab.preview.row13": "Select / Multiple — value, AJAX static",
 	"demo.select.tab.preview.row14": "Select / Multiple — optgroup value, AJAX static",
 	"demo.select.tab.preview.row15": "Select / Multiple — value, AJAX SQL",
-	"demo.select.tab.preview.row16": "Select / Multiple — optgroup value, AJAX SQL"
+	"demo.select.tab.preview.row16": "Select / Multiple — optgroup value, AJAX SQL",
+	"demo.select.tab.preview.row17": "Select / Multiple — FROM_API (InterfaceSelectController)",
 }

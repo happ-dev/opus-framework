@@ -535,6 +535,8 @@ class OpusModal {
 	 *     (e.g. syntax highlighting, DataTable initialization)
 	 * @param {Function|null} [options.onSave=null] - Callback executed after $.ajax request,
 	 *     use to bind form submit handler via bindPostModal()
+	 * @param {AbortSignal|null} [options.signal=null] - AbortController signal to remove event listeners
+	 *     when the controller is aborted. Use to prevent listener accumulation on persistent DOM elements
 	 * @param {Function|null} [options.onHide=null] - Callback executed when modal is hidden,
 	 *     use to trigger external actions (e.g. DataTable reload)
 	 *
@@ -580,6 +582,7 @@ class OpusModal {
 		const onRender = options.onRender || null;
 		const onHide = options.onHide || null;
 		const onSave = options.onSave || null;
+		const signalOpt = options.signal ? { signal: options.signal } : {};
 
 		this.el.addEventListener("show.bs.modal", (event) => {
 			if (relatedTarget) relatedTarget(event);
@@ -626,12 +629,12 @@ class OpusModal {
 
 			// save data
 			if (onSave) onSave();
-		});
+		}, signalOpt);
 
 		this.el.addEventListener("hide.bs.modal", () => {
 			OpusModal.resetModalByName(this.name, this.id);
 			if (onHide) onHide();
-		});
+		}, signalOpt);
 	}
 
 	/**
