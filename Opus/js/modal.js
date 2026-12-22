@@ -4,7 +4,7 @@
  * @Author: Tomasz Ulazowski
  * @Date:   2026-06-05 16:30:49
  * @Last Modified by:   Tomasz Ułazowski
- * @Last Modified time: 2026-08-16 19:44:53
+ * @Last Modified time: 2026-12-21 19:12:23
  **/
 
 /**
@@ -132,7 +132,10 @@ class OpusModal {
 			if (h5) {
 				const existing = h5.parentNode.querySelector(".opus-modal-additional-text");
 				if (existing) existing.remove();
-				h5.insertAdjacentHTML("afterend", `<span class="opus-modal-additional-text">${this.header.additionalText}</span>`);
+				h5.insertAdjacentHTML(
+					"afterend",
+					`<span class="opus-modal-additional-text">${this.header.additionalText}</span>`,
+				);
 			}
 		}
 	}
@@ -584,57 +587,65 @@ class OpusModal {
 		const onSave = options.onSave || null;
 		const signalOpt = options.signal ? { signal: options.signal } : {};
 
-		this.el.addEventListener("show.bs.modal", (event) => {
-			if (relatedTarget) relatedTarget(event);
-			this.ajaxInitialConditions();
+		this.el.addEventListener(
+			"show.bs.modal",
+			(event) => {
+				if (relatedTarget) relatedTarget(event);
+				this.ajaxInitialConditions();
 
-			$.ajax({
-				url: this.link,
-				data: this.data,
-				cache: false,
-			})
-				.done((result) => {
-					let response;
-					try {
-						response = JSON.parse(result);
-						OpusModal.ajaxThrowException(response);
-
-						$(this.bodyClass)
-							.find(this.loaderClass)
-							.fadeOut("slow", () => {
-								// header
-								this.setHeader(response.header);
-
-								// body
-								if (onShow) onShow(response);
-								else $(this.bodyRowColClass).html(response.body);
-
-								// footer
-								if (this.data.strategy) strategy = this.data.strategy;
-								this.setFooterButtons(strategy);
-
-								// render
-								if (onRender) onRender();
-
-								// show header, body, footer
-								$(this.slideDownClass).slideDown("slow");
-							});
-					} catch (error) {
-						this.ajaxCatch(response, error);
-					}
+				$.ajax({
+					url: this.link,
+					data: this.data,
+					cache: false,
 				})
-				.fail(() => {
-					this.ajaxFail();
-				});
+					.done((result) => {
+						let response;
+						try {
+							response = JSON.parse(result);
+							OpusModal.ajaxThrowException(response);
 
-			// save data
-			if (onSave) onSave();
-		}, signalOpt);
+							$(this.bodyClass)
+								.find(this.loaderClass)
+								.fadeOut("slow", () => {
+									// header
+									this.setHeader(response.header);
 
-		this.el.addEventListener("hide.bs.modal", () => {
-			OpusModal.resetModalByName(this.name, this.id);
-			if (onHide) onHide();
-		}, signalOpt);
+									// body
+									if (onShow) onShow(response);
+									else $(this.bodyRowColClass).html(response.body);
+
+									// footer
+									if (/^(show|add|edit|delete)$/.test(this.data.strategy)) strategy = this.data.strategy;
+									this.setFooterButtons(strategy);
+
+									// render
+									if (onRender) onRender();
+
+									// show header, body, footer
+									$(this.slideDownClass).slideDown("slow");
+								});
+						} catch (error) {
+							this.ajaxCatch(response, error);
+						}
+					})
+					.fail(() => {
+						this.ajaxFail();
+					});
+
+				// save data
+				if (onSave) onSave();
+			},
+			signalOpt,
+		);
+
+		this.el.addEventListener(
+			"hide.bs.modal",
+			() => {
+				OpusModal.resetModalByName(this.name, this.id);
+				if (onHide) onHide();
+			},
+			signalOpt,
+		);
 	}
 
 	/**
